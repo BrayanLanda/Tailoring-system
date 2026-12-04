@@ -3,6 +3,7 @@ using WorkOrderService.Application.WorkOrders.SetWorkOrderPrice;
 using WorkOrderService.Application.WorkOrders.RegisterPayment;
 using WorkOrderService.Application.WorkOrders.AssignTailor;
 using WorkOrderService.Domain.ValueObjects;
+using Auth;
 
 namespace WorkOrderService.Api.WorkOrders;
 
@@ -10,7 +11,7 @@ public static class WorkOrderEndpoints
 {
     public static IEndpointRouteBuilder MapWorkOrderEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/work-orders").WithTags("WorkOrders");
+        var group = endpoints.MapGroup("/api/work-orders").WithTags("WorkOrders").RequireAuthorization(Policies.WorkOrderOperators);
 
         group.MapPost("/", CreateWorkOrderAsync)
             .WithName("CreateWorkOrder")
@@ -35,7 +36,6 @@ public static class WorkOrderEndpoints
 
         group.MapPost("/{id:guid}/assignments", AssignTailorAsync)
             .WithName("AssignTailor")
-            .RequireAuthorization(policy => policy.RequireRole("Admin"))
             .Produces<AssignTailorResponse>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)

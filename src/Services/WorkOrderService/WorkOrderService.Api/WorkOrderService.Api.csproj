@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\WorkOrderService.Application\WorkOrderService.Application.csproj" />
     <ProjectReference Include="..\WorkOrderService.Infrastructure\WorkOrderService.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Auth\Sastreria.Auth.csproj" />
   </ItemGroup>
 
 </Project>

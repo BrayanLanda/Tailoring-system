@@ -6,6 +6,7 @@ using WorkOrderService.Application.WorkOrders.AssignTailor;
 using WorkOrderService.Infrastructure;
 using WorkOrderService.Api;
 using WorkOrderService.Api.BackgroundServices;
+using Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,13 +19,13 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddWorkOrderInfrastructure(connectionString);
 builder.Services.AddWorkOrderMessaging(builder.Configuration);
-builder.Services.AddWorkOrderAuthentication(builder.Configuration);
 builder.Services.AddHostedService<TailorEventConsumerBackgroundService>();
 builder.Services.AddScoped<CreateWorkOrderHandler>();
 builder.Services.AddScoped<SetWorkOrderPriceHandler>();
 builder.Services.AddScoped<RegisterPaymentHandler>();
 builder.Services.AddScoped<AssignTailorHandler>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddJwtPublicKeyAuthentication(builder.Configuration);
 
 var app = builder.Build();
 app.UseExceptionHandler();

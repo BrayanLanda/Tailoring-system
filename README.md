@@ -50,7 +50,7 @@ Las decisiones vigentes de autenticación son cuentas locales con correo y contr
 - **Domain:** agregado `WorkOrder`, trabajos descriptivos, pagos, precio, garantías, serial tipado, estados separados de trabajo y pago, y reglas de negocio.
 - **Application:** `CreateWorkOrder`, `SetWorkOrderPrice`, `RegisterPayment` y `AssignTailor`; la asignación requiere un sastre activo en la proyección local.
 - **Infrastructure:** EF Core/Npgsql, migraciones, secuencia PostgreSQL para el serial, concurrencia optimista con `Version` y proyección de sastres alimentada por RabbitMQ.
-- **API:** crear boleta, definir precio, registrar pago y asignar sastre activo. Identity firma JWT con RS256; la asignación exige rol `Admin`.
+- **API:** crear boleta, definir precio, registrar pago y asignar sastre activo. Todos los endpoints de boletas requieren un JWT RS256 con rol `Admin` o `Receptionist`; la asignación también está disponible para ambos.
 - **Pendiente:** hitos de trabajo, entregas, casos de uso de garantías, consultas y publicación de eventos mediante outbox propio.
 
 ### TailorService
@@ -261,7 +261,7 @@ IdentityService requiere `ConnectionStrings__IdentityDb`. Para crear el Admin in
 | `POST` | `/api/work-orders` | Crea una boleta con cliente, prenda y al menos un trabajo; responde con ID y serial. |
 | `PUT` | `/api/work-orders/{id}/price` | Define el precio. |
 | `POST` | `/api/work-orders/{id}/payments` | Registra un abono con `paymentId` y monto. |
-| `POST` | `/api/work-orders/{id}/assignments` | Asigna un sastre activo. Requiere JWT con rol `Admin`. |
+| `POST` | `/api/work-orders/{id}/assignments` | Asigna un sastre activo. Requiere JWT con rol `Admin` o `Receptionist`. |
 | `GET` | `/health` | Health check. |
 
 Ejemplo de creación:
@@ -369,7 +369,7 @@ El flujo de trabajo es TDD: escribe una prueba que falle, implementa el mínimo 
 ## Seguridad y secretos
 
 - No guardes secretos, cadenas de conexión, contraseñas ni tokens en el código, los ejemplos HTTP o Git. Usa `.env` local (ignorado por Git) o variables de entorno.
-- IdentityService emite JWT RS256 y protege la emisión de invitaciones con rol Admin. WorkOrderService valida esos tokens usando solo la clave pública y protege la asignación con rol Admin. TailorService todavía no valida tokens; mantenlo en desarrollo local y no lo expongas a Internet.
+- IdentityService emite JWT RS256 y protege la emisión de invitaciones con rol Admin. WorkOrderService valida esos tokens usando solo la clave pública y exige rol `Admin` o `Receptionist` en sus endpoints de boletas. TailorService todavía no valida tokens; mantenlo en desarrollo local y no lo expongas a Internet.
 - IdentityService bloquea una cuenta por 5 minutos tras 5 fallos. Para correo inexistente o cuenta bloqueada ejecuta una verificación de hash ficticio; esto reduce diferencias de trabajo criptográfico, pero no garantiza tiempos de respuesta idénticos.
 - La entrega de invitaciones actual solo existe en Development y escribe el token en logs. No uses esa entrega en producción.
 - La clave privada RSA es exclusiva de IdentityService y debe guardarse como secreto montado o archivo protegido; los servicios validadores reciben únicamente la clave pública. Localmente, `scripts/configure-local-secrets.sh` genera y registra las rutas de las claves en .NET User Secrets.
@@ -408,7 +408,7 @@ test/
 
 ## Siguiente trabajo
 
-1. Definir la autorización de Admin, Receptionist y Tailor para cada endpoint y aplicarla con pruebas 401/403.
+1. Aplicar políticas de Admin a los endpoints de administración de TailorService y decidir acceso de lectura del sastre.
 2. Definir los bindings exactos de eventos y cómo reconstruir la proyección de sastres si se pierde su base.
 3. Añadir exclusión/lease al outbox de TailorService e incorporar contratos/outbox de WorkOrderService para SettlementService.
 4. Completar casos de uso restantes de Tailor y WorkOrder; luego SettlementService, Gateway y frontend.
